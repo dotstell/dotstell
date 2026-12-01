@@ -8,7 +8,7 @@ All notable changes to Dotstell are documented here.
 
 ### 🛡️ Security
 
-- **Next.js 16.4.6.** Moves off the 16.3 line, which never received the 16.4.1 security fixes (a critical remote code execution in `use cache` functions and in image optimization with SVG files, and a denial of service in Server Actions). dotstell uses neither `use cache` nor Server Actions, so this closes exposure it did not rely on, along with the November fixes for cache leaks, response injection and the SVG bypass. No behaviour changes; the full test suite and browser checks pass
+- **Next.js 16.4.6.** Moves off the 16.3 line, which never received the 16.4.1 security fixes (a critical remote code execution in `use cache` functions and in image optimization with SVG files, and a denial of service in Server Actions). dotstell uses neither `use cache` nor Server Actions, so this closes exposure it did not rely on, along with the November fixes for cache leaks, response injection and the SVG bypass. React is also updated to 19.2.9, the fixed release for the React Server Components vulnerability (CVE-2026-126187), so the declared version is no longer in the affected range. Next.js bundles its own copy of React for server rendering, and no stable Next.js release includes that fix yet, so this will be bumped again when one ships. No behaviour changes; the full test suite and browser checks pass
 
 ### ⭐ Getting found
 
