@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useId } from 'react'
 import {
   X, Sparkles, ChevronDown, Check, AlertCircle, Loader2,
   Wifi, Database, RefreshCw, MessageSquareText, Search, Wand2,
@@ -69,6 +69,7 @@ const EMBED_PROVIDER_WHY_NOT: Partial<Record<AIProvider, string>> = {
 }
 
 export function AISettingsModal({ onClose }: AISettingsModalProps) {
+  const settingsId = useId()
   const { config, saveConfig, loaded, isConfigured } = useAISettings()
   const { theme } = useTheme()
   const isLight = THEME_DEFS.find(d => d.id === theme)?.dark === false
@@ -459,7 +460,7 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
       style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}
       onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div style={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: '24px 24px 20px', width: '100%', maxWidth: 520, maxHeight: '92vh', overflowY: 'auto', boxShadow: '0 24px 64px rgba(0,0,0,0.6)' }}>
+      <div className="ai-settings-dialog" role="dialog" aria-labelledby={`${settingsId}-title`} style={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: '24px 24px 20px', width: '100%', maxWidth: 520, maxHeight: '92vh', overflowY: 'auto', boxShadow: '0 24px 64px rgba(0,0,0,0.6)' }}>
 
         {/* ── Header ── */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
@@ -468,11 +469,11 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
               <Sparkles size={16} color="var(--primary)" />
             </div>
             <div>
-              <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--foreground)' }}>AI Settings</p>
+              <p id={`${settingsId}-title`} style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--foreground)' }}>AI Settings</p>
               <p style={{ margin: 0, fontSize: 11, color: 'var(--muted-foreground)' }}>API keys are stored only in your browser — never sent to any server</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} style={iconBtn}><X size={15} /></button>
+          <button type="button" aria-label="Close AI settings" onClick={onClose} style={iconBtn}><X size={15} /></button>
         </div>
 
         {/* ── What AI does in dotstell ── */}
@@ -495,8 +496,9 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
         {/* ── Step 1: AI Model ── */}
         <SectionHeader step={1} title="Choose your AI model" subtitle="Used for Chat, Assist, and all text generation" />
 
-        <Field label="Provider">
+        <Field label="Provider" htmlFor={`${settingsId}-provider`}>
           <Select
+            id={`${settingsId}-provider`}
             value={draft.provider}
             options={(Object.keys(PROVIDER_LABELS) as AIProvider[]).map(p => ({ value: p, label: PROVIDER_LABELS[p] }))}
             onChange={v => setDraft(prev => ({
@@ -514,16 +516,18 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
         </Field>
 
         {draft.provider === 'ollama' ? (
-          <Field label="Ollama URL">
+          <Field label="Ollama URL" htmlFor={`${settingsId}-ollama-url`}>
             <input
+              id={`${settingsId}-ollama-url`}
               value={draft.baseUrl ?? 'http://localhost:11434'}
               onChange={e => setDraft(p => ({ ...p, baseUrl: e.target.value }))}
               style={inputStyle}
             />
           </Field>
         ) : (
-          <Field label="API Key">
+          <Field label="API Key" htmlFor={`${settingsId}-api-key`}>
             <input
+              id={`${settingsId}-api-key`}
               type="password"
               value={draft.apiKey ?? ''}
               onChange={e => setDraft(p => ({ ...p, apiKey: e.target.value }))}
@@ -535,6 +539,7 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
 
         <Field
           label="Model"
+          htmlFor={`${settingsId}-model`}
           aside={draft.provider === 'ollama' ? (
             <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10 }}>
               {ollamaFetching
@@ -545,9 +550,9 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
                       : ollamaError.includes('Private Network') ? 'Browser security blocks Ollama — see below'
                       : 'Ollama not found — is it running?'}
                   </span>
-                : <span style={{ color: isLight ? '#15803d' : '#4ade80' }}>{ollamaModels.length} model{ollamaModels.length !== 1 ? 's' : ''} installed</span>
+                : <span style={{ color: isLight ? '#166534' : '#4ade80' }}>{ollamaModels.length} model{ollamaModels.length !== 1 ? 's' : ''} installed</span>
               }
-              <button type="button" onClick={() => fetchOllamaModels(draft.baseUrl ?? 'http://localhost:11434')} title="Refresh" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 1, display: 'flex' }}>
+              <button type="button" aria-label="Refresh available models" onClick={() => fetchOllamaModels(draft.baseUrl ?? 'http://localhost:11434')} title="Refresh available models" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 1, display: 'flex' }}>
                 <RefreshCw size={9} />
               </button>
             </span>
@@ -556,19 +561,21 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
               {cloudFetching
                 ? <><Loader2 size={10} style={{ animation: 'spin 1s linear infinite' }} /> fetching models…</>
                 : cloudModels.length > 0
-                ? <span style={{ color: isLight ? '#15803d' : '#4ade80' }}>{cloudModels.length} models available</span>
+                ? <span style={{ color: isLight ? '#166534' : '#4ade80' }}>{cloudModels.length} models available</span>
                 : null
               }
-              <button type="button" onClick={() => fetchCloudModels(draft.provider, draft.apiKey ?? '')} title="Refresh" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 1, display: 'flex' }}>
+              <button type="button" aria-label="Refresh available models" onClick={() => fetchCloudModels(draft.provider, draft.apiKey ?? '')} title="Refresh available models" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 1, display: 'flex' }}>
                 <RefreshCw size={9} />
               </button>
             </span>
           ) : undefined}
         >
           <ModelInput
+            id={`${settingsId}-model`}
             value={draft.model}
             suggestions={chatModels}
             recommendedModel={CHAT_MODEL_SUGGESTIONS[draft.provider][0]}
+            recommendationColor={isLight ? '#166534' : '#86efac'}
             onChange={v => setDraft(p => ({ ...p, model: v }))}
           />
           {/* Per-provider model guidance */}
@@ -635,8 +642,9 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
             </Notice>
           )}
 
-          <Field label="Search engine provider">
+          <Field label="Search engine provider" htmlFor={`${settingsId}-search-provider`}>
             <Select
+              id={`${settingsId}-search-provider`}
               value={draft.embeddingProvider}
               options={(Object.keys(EMBEDDING_PROVIDER_LABELS) as EmbeddingProvider[]).map(p => ({ value: p, label: EMBEDDING_PROVIDER_LABELS[p] }))}
               onChange={v => setDraft(p => ({ ...p, embeddingProvider: v as EmbeddingProvider, embeddingModel: DEFAULT_EMBEDDING_MODELS[v as EmbeddingProvider] }))}
@@ -647,8 +655,9 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
           </Field>
 
           {draft.embeddingProvider !== 'ollama' && draft.embeddingProvider !== draft.provider && (
-            <Field label="Search engine API Key">
+            <Field label="Search engine API Key" htmlFor={`${settingsId}-search-key`}>
               <input
+                id={`${settingsId}-search-key`}
                 type="password"
                 value={draft.embeddingApiKey ?? ''}
                 onChange={e => setDraft(p => ({ ...p, embeddingApiKey: e.target.value }))}
@@ -661,7 +670,7 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
             </Field>
           )}
 
-          <Field label="Embedding model">
+          <Field label="Embedding model" htmlFor={`${settingsId}-embedding-model`}>
             {draft.embeddingProvider === 'ollama' && ollamaNames.length > 0 && !ollamaNames.some(m => normalizeModel(m) === normalizeModel(draft.embeddingModel)) && (
               <Notice type="warning" style={{ marginBottom: 6 }}>
                 <strong>{draft.embeddingModel}</strong> isn&apos;t installed. Run <code style={{ fontSize: 10, backgroundColor: 'rgba(0,0,0,0.2)', padding: '1px 4px', borderRadius: 3 }}>ollama pull nomic-embed-text</code> or pick an installed model below.
@@ -684,7 +693,7 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
                 }
               </Notice>
             )}
-            <ModelInput value={draft.embeddingModel} suggestions={embedModels} onChange={v => setDraft(p => ({ ...p, embeddingModel: v }))} />
+            <ModelInput id={`${settingsId}-embedding-model`} value={draft.embeddingModel} suggestions={embedModels} onChange={v => setDraft(p => ({ ...p, embeddingModel: v }))} />
           </Field>
         </div>
 
@@ -739,8 +748,9 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
               Advanced — separate Ollama URL for embeddings
             </button>
             {showAdvanced && (
-              <Field label="Embedding Ollama URL" style={{ marginTop: 8 }}>
+              <Field label="Embedding Ollama URL" htmlFor={`${settingsId}-embedding-url`} style={{ marginTop: 8 }}>
                 <input
+                  id={`${settingsId}-embedding-url`}
                   value={draft.embeddingBaseUrl ?? draft.baseUrl ?? 'http://localhost:11434'}
                   onChange={e => setDraft(p => ({ ...p, embeddingBaseUrl: e.target.value }))}
                   placeholder="http://localhost:11434"
@@ -808,7 +818,7 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
               setSaved(true)
               setTimeout(onClose, 900)
             }}
-            style={{ flex: 2, padding: '9px', borderRadius: 8, border: 'none', backgroundColor: saved ? '#22c55e' : 'var(--primary)', color: 'white', fontSize: 13, cursor: saved ? 'default' : 'pointer', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, transition: 'background-color 0.2s' }}
+            style={{ flex: 2, padding: '9px', borderRadius: 8, border: 'none', backgroundColor: saved ? '#166534' : 'var(--settings-accent, var(--primary))', color: saved ? 'white' : 'var(--primary-foreground)', fontSize: 13, cursor: saved ? 'default' : 'pointer', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
           >
             {saved ? <><Check size={14} /> Saved!</> : 'Save settings'}
           </button>
@@ -823,7 +833,7 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
 function SectionHeader({ step, title, subtitle }: { step: number; title: string; subtitle: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 12 }}>
-      <div style={{ width: 20, height: 20, borderRadius: '50%', backgroundColor: 'var(--primary)', color: 'white', fontSize: 10, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>
+      <div style={{ width: 20, height: 20, borderRadius: '50%', backgroundColor: 'var(--settings-accent, var(--primary))', color: 'var(--primary-foreground)', fontSize: 10, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>
         {step}
       </div>
       <div>
@@ -834,11 +844,11 @@ function SectionHeader({ step, title, subtitle }: { step: number; title: string;
   )
 }
 
-function Field({ label, children, aside, style }: { label: string; children: React.ReactNode; aside?: React.ReactNode; style?: React.CSSProperties }) {
+function Field({ label, htmlFor, children, aside, style }: { label: string; htmlFor: string; children: React.ReactNode; aside?: React.ReactNode; style?: React.CSSProperties }) {
   return (
     <div style={{ marginBottom: 10, ...style }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-        <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: 'var(--foreground)' }}>{label}</p>
+        <label htmlFor={htmlFor} style={{ margin: 0, fontSize: 12, fontWeight: 600, color: 'var(--foreground)' }}>{label}</label>
         {aside}
       </div>
       {children}
@@ -896,10 +906,10 @@ function Notice({ type, children, style, href, hrefLabel }: {
   )
 }
 
-function Select({ value, options, onChange }: { value: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
+function Select({ id, value, options, onChange }: { id: string; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
   return (
     <div style={{ position: 'relative' }}>
-      <select value={value} onChange={e => onChange(e.target.value)} style={{ ...inputStyle, appearance: 'none', paddingRight: 32, cursor: 'pointer' }}>
+      <select id={id} value={value} onChange={e => onChange(e.target.value)} style={{ ...inputStyle, appearance: 'none', paddingRight: 32, cursor: 'pointer' }}>
         {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
       <ChevronDown size={13} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--muted-foreground)' }} />
@@ -907,11 +917,12 @@ function Select({ value, options, onChange }: { value: string; options: { value:
   )
 }
 
-function ModelInput({ value, suggestions, recommendedModel, onChange }: { value: string; suggestions: string[]; recommendedModel?: string; onChange: (v: string) => void }) {
+function ModelInput({ id, value, suggestions, recommendedModel, recommendationColor, onChange }: { id: string; value: string; suggestions: string[]; recommendedModel?: string; recommendationColor?: string; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false)
   return (
     <div style={{ position: 'relative' }}>
       <input
+        id={id}
         value={value}
         onChange={e => onChange(e.target.value)}
         onFocus={() => setOpen(true)}
@@ -929,7 +940,7 @@ function ModelInput({ value, suggestions, recommendedModel, onChange }: { value:
               <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s}</span>
               <span style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
                 {recommendedModel === s && value !== s && (
-                  <span style={{ fontSize: 9, fontWeight: 700, color: '#10b981', backgroundColor: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)', padding: '1px 5px', borderRadius: 99 }}>
+                  <span style={{ fontSize: 9, fontWeight: 700, color: recommendationColor, backgroundColor: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)', padding: '1px 5px', borderRadius: 99 }}>
                     Recommended
                   </span>
                 )}
@@ -947,7 +958,7 @@ const inputStyle: React.CSSProperties = {
   width: '100%', boxSizing: 'border-box', padding: '8px 10px',
   borderRadius: 8, border: '1px solid var(--border)',
   backgroundColor: 'var(--muted)', color: 'var(--foreground)',
-  fontSize: 13, outline: 'none',
+  fontSize: 13,
 }
 
 const iconBtn: React.CSSProperties = {
