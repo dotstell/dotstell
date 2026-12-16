@@ -490,6 +490,24 @@
     color-scheme: light;
   }
 
+  /* AI Settings: retain each theme's accent, with AA contrast on small text. */
+  [data-theme="solarized-light"] .ai-settings-dialog {
+    --foreground: #49616a;
+  }
+
+  [data-theme="solarized-dark"] .ai-settings-dialog {
+    --foreground: #afc4c4;
+  }
+
+  :is([data-theme="dotstell"], [data-theme="solarized-dark"]) .ai-settings-dialog {
+    --primary-foreground: #0f0f1e;
+  }
+
+  :is([data-theme="plain-light"], [data-theme="solarized-light"], [data-theme="rose-pine-dawn"], [data-theme="gruvbox-light"]) .ai-settings-dialog {
+    --settings-accent: color-mix(in srgb, var(--primary) 85%, black);
+    --primary-foreground: #fff;
+  }
+
   /* ── Base element styles ─────────────────────────── */
   *, *::before, *::after { box-sizing: border-box; }
 }
