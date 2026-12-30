@@ -2,6 +2,8 @@
 
 <br/>
 
+English | [日本語](README.ja.md)
+
 <img src="banner.svg" alt="dotstell" width="100%" />
 
 <br/>
